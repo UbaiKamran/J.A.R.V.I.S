@@ -68,12 +68,9 @@ Ensure you have Python 3.8 or higher installed on your system. You will also nee
 *   [Requests](https://pypi.org/project/requests/) - For making HTTP requests to APIs.
 *   [Mistral AI](https://mistral.ai/) via OpenRouter - For generating intelligent responses.
 
-## ⚠️ Known Limitations
-* The assistant currently relies on hardcoded API keys, which should ideally be migrated to environment variables for better security.
-* Error handling for missing microphone permissions or network drops is still minimal and could be improved.
+
 
 ## 🤝 Contributing
 Contributions, issues, and feature requests are welcome! Feel free to check the issues page.
 
-## 📝 License
-This project is licensed under the MIT License.
+
