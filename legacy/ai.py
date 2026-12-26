@@ -32,7 +32,7 @@ def processCommand(c):
         else:
             speak("Sorry, song not found in your music library.")
     elif "news" in c_lower:
-        r = requests.get(f"https://newsapi.org/v2/top-headlines?country=us&apiKey={"45ff8cde5b13471581164d0f6aaa714f"}")
+        i")
         if r.status_code == 200:
             articles = r.json()["articles"][:3]
             for article in articles:

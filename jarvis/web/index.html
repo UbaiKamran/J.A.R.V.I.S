@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="jarvis-token" content="__TOKEN__">
+  <title>Jarvis</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/reactor.js" defer></script>
+  <script src="/static/hud.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body data-state="off">
+  <canvas id="field" aria-hidden="true"></canvas>
+  <header>
+    <h1>Jarvis</h1>
+    <p id="weather"></p>
+    <div class="switches">
+      <button id="mic-off" type="button" hidden>Turn microphone off</button>
+      <button id="voice" type="button" aria-pressed="true">Spoken replies on</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage" aria-label="Reactor">
+      <button id="reactor" type="button" aria-describedby="status">
+        <canvas id="dial" aria-hidden="true"></canvas>
+        <span id="reactor-label" class="sr-only">Switch Jarvis on</span>
+      </button>
+      <p id="status" role="status">Press the reactor to switch me on</p>
+      <p id="caption"></p>
+      <dl id="gauges">
+        <div><dt>Processor</dt><dd id="cpu">–</dd></div>
+        <div><dt>Memory</dt><dd id="memory">–</dd></div>
+        <div id="battery-box" hidden><dt>Battery</dt><dd id="battery">–</dd></div>
+        <div><dt>Next reminder</dt><dd id="next">None</dd></div>
+      </dl>
+    </section>
+
+    <section class="talk" aria-label="Conversation">
+      <p id="owner"><span id="owner-name"></span></p>
+      <div id="log" role="log" tabindex="0">
+        <div id="empty">
+          <p>Say “Jarvis”, then ask. Or press one of these to try it.</p>
+          <ul id="ideas">
+            <li><button type="button">What's the weather?</button></li>
+            <li><button type="button">Play Shape of You</button></li>
+            <li><button type="button">Read me the technology news</button></li>
+            <li><button type="button">Remind me to stretch in 1 minute</button></li>
+            <li><button type="button">Who won the last football World Cup?</button></li>
+          </ul>
+        </div>
+      </div>
+      <form id="form">
+        <label class="sr-only" for="text">Message Jarvis</label>
+        <input id="text" autocomplete="off" maxlength="4000" placeholder="Or type here">
+        <button type="submit">Send</button>
+      </form>
+    </section>
+  </main>
+  <div id="lock" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div>
+</body>
+</html>
