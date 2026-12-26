@@ -1,10 +1,22 @@
 # Jarvis
 
-A voice assistant that runs on your own computer. Say "Jarvis", ask for something, and it answers aloud or does it: opens apps and sites, plays music, reads the news and weather, keeps notes and reminders, searches the web, and holds a conversation.
+**Try it online: https://hijarvis.vercel.app** (use Chrome or Edge for voice)
+
+A voice assistant for your computer and the web. Say "Jarvis", ask for something, and it answers aloud or does it: opens apps and sites, plays music, reads the news and weather, keeps notes and reminders, searches the web, and holds a conversation.
 
 This is version 2. Version 1, written in my first semester, is kept unchanged in `legacy/`.
 
-## Start it
+## Online or on your computer
+
+| | [Online](https://hijarvis.vercel.app) | On your computer |
+|---|---|---|
+| Voice, weather, news, music, sums, notes, reminders | Yes | Yes |
+| Open websites | Yes. If the browser blocks the new tab, press the link | Yes |
+| Open apps, change the volume, show processor and memory | No | Yes, on Windows |
+| AI answers | Once a key is added on the server | Once a key is added to `.env` |
+| Notes and reminders are kept in | Your browser | `data/jarvis.json` |
+
+## Start it on your computer
 
 You need Windows, Python 3.10 or newer, and Chrome or Edge.
 
@@ -27,6 +39,10 @@ python main.py
 | `python main.py` | Opens the Jarvis screen |
 | `python main.py --check` | Tests every key and service. Run this before a demo |
 | `python main.py --text` | Chat in the terminal, no microphone |
+
+## Host your own copy
+
+The online version runs on [Vercel](https://vercel.com), which finds `app.py` by itself. Import the repository there and press Deploy. To switch on AI answers, add `GEMINI_API_KEY` (and `GROQ_API_KEY` as a backup) under Settings → Environment Variables, then redeploy. Every visitor shares those keys and their free limits.
 
 ## API keys
 
@@ -73,7 +89,8 @@ After a reply you have six seconds to ask a follow-up without saying "Jarvis". P
 - **Two paths.** Common requests are matched by pattern and run instantly, without AI. Everything else goes to the AI, which can call the same skills.
 - **Automatic backup.** If Gemini fails or reaches its limit, Groq takes over, then OpenRouter. The backup is told what has already been done, so an action is not repeated.
 - **Your name.** `USER_NAME` in `.env` stays on the screen. The opening lines are in `OPENERS` in `jarvis/web/app.js`.
-- **The reactor shows real data.** The outer ring is a 24-hour clock with reminders in gold, the arcs are processor, memory and battery, and the centre moves with the sound.
+- **The reactor shows real data.** The outer ring is a 24-hour clock with reminders in gold, the arcs are processor, memory and battery (on your computer only), and the centre moves with the sound.
+- **Online, visitors stay separate.** Notes, reminders and chat stay in each visitor's browser and travel with each request, so the server stores nothing. See `jarvis/visitor.py`.
 
 ## What was wrong with version 1
 
@@ -93,11 +110,13 @@ After a reply you have six seconds to ask a follow-up without saying "Jarvis". P
 
 ## Safety
 
-Jarvis can act on the computer, so:
+The version on your computer can control it, so:
 
 - It listens on `127.0.0.1` only, and each request needs a secret token created at start-up. Another website cannot control it.
 - The AI can open only the apps listed in `skills.py`. It cannot run commands or delete files.
 - Arithmetic is evaluated by a small parser, never by Python's `eval`.
+
+The online version has no computer to control: opening apps, volume and system readings are switched off.
 
 ## Limits
 
