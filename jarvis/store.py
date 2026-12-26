@@ -6,6 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import config
+from .visitor import current, local_now
 
 
 class Store:
@@ -28,7 +29,7 @@ class Store:
 
     def add_note(self, text: str):
         with self._lock:
-            self._data["notes"].append({"text": text, "at": datetime.now().isoformat(timespec="minutes")})
+            self._data["notes"].append({"text": text, "at": local_now().isoformat(timespec="minutes")})
             self._save()
 
     def notes(self) -> list[dict]:
@@ -64,4 +65,17 @@ class Store:
             return due
 
 
-store = Store()
+class VisitorStore(Store):
+    """Hosted: works on the notes and reminders the visitor's browser sent, and keeps nothing."""
+    def __init__(self):
+        self._lock = threading.Lock()
+
+    @property
+    def _data(self) -> dict:
+        return current.get()
+
+    def _save(self):
+        pass
+
+
+store = VisitorStore() if config.CLOUD else Store()

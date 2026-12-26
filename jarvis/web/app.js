@@ -8,7 +8,7 @@ const STOP = /^(?:stop|cancel|never ?mind|that's all|go to sleep|thank you|thank
 const COMMAND_WAIT = 8000, FOLLOW_UP_WAIT = 6000;
 
 let state = "off";
-let setup = { user: "Sir", language: "en-US", brains: [], whisper: false };
+let setup = { user: "Sir", language: "en-US", brains: [], whisper: false, cloud: false };
 let micOn = false;        // the user wants hands-free listening
 let spoken = true;        // read replies aloud
 let audioCtx = null, micStream = null, micAnalyser = null;
@@ -18,6 +18,15 @@ let weatherNow = null, weatherLoaded = Promise.resolve();
 let upcoming = 0;         // reminders still to come
 const reminderQueue = [];
 
+// Online, notes and reminders live in this browser and the chat in this tab. The server keeps nothing.
+let chat = [];
+let saved = { notes: [], reminders: [] };
+try { saved = { ...saved, ...JSON.parse(localStorage.getItem("jarvis")) }; } catch { /* storage is blocked or damaged */ }
+function save(notes, reminders) {
+  saved = { notes, reminders };
+  try { localStorage.setItem("jarvis", JSON.stringify(saved)); } catch { /* storage is blocked */ }
+}
+
 // ---------- server ----------
 
 async function api(path, options = {}) {
@@ -25,7 +34,7 @@ async function api(path, options = {}) {
   try {
     r = await fetch(path, { ...options, headers: { "X-Jarvis-Token": TOKEN, ...options.headers } });
   } catch {
-    throw new Error("Jarvis isn't running. Start it again with: python main.py");
+    throw new Error(setup.cloud ? "I can't reach the server. Check your internet connection." : "Jarvis isn't running. Start it again with: python main.py");
   }
   if (!r.ok) {
     const detail = (await r.json().catch(() => ({}))).detail;
@@ -57,7 +66,7 @@ function setState(next, text) {
   if (next !== "speaking") Reactor.listenTo(next === "listening" ? micAnalyser : null);
 }
 
-function addEntry(kind, text, note) {
+function addEntry(kind, text, note, links = []) {
   $("empty")?.remove();
   const box = document.createElement(kind === "you" ? "p" : "div");
   box.className = kind;
@@ -78,6 +87,12 @@ function addEntry(kind, text, note) {
       small.textContent = note;
       box.append(small);
     }
+    for (const url of links) {
+      const a = document.createElement("a");
+      a.href = url; a.target = "_blank"; a.rel = "noopener";
+      a.textContent = `Open ${new URL(url).hostname.replace(/^www\./, "")}`;
+      box.append(a);
+    }
   }
   $("log").append(box);
   $("log").scrollTop = $("log").scrollHeight;
@@ -94,11 +109,18 @@ async function ask(text) {
   addEntry("you", text);
   setState("thinking");
   try {
-    const answer = await (await post("/api/chat", { text })).json();
+    const question = { text };
+    if (setup.cloud) question.visitor = { ...saved, history: chat, offset: -new Date().getTimezoneOffset() };
+    const answer = await (await post("/api/chat", question)).json();
+    if (setup.cloud) {
+      chat = answer.visitor.history;
+      save(answer.visitor.notes, answer.visitor.reminders);
+      answer.open.forEach(url => window.open(url, "_blank", "noopener"));  // may be blocked, so a link is shown too
+    }
     const used = [...new Set(answer.actions.map(a => a.skill.replaceAll("_", " ") + (a.ok ? "" : " (failed)")))];
     const note = answer.source === "Instant command" ? "Instant, no AI needed"
       : ["Error", "Setup"].includes(answer.source) ? "" : `${answer.source}${used.length ? `, using ${used.join(", ")}` : ""}`;
-    addEntry(answer.source === "Error" ? "jarvis problem" : "jarvis", answer.reply, note);
+    addEntry(answer.source === "Error" ? "jarvis problem" : "jarvis", answer.reply, note, answer.open);
     await speak(answer.reply);
     afterReply(true);
   } catch (e) {
@@ -303,7 +325,7 @@ function listenNow(wait) {
 async function turnMicOn() {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition && !setup.whisper) {
-    addEntry("jarvis problem", "This browser can't recognise speech. Open Jarvis in Chrome or Edge, or add GROQ_API_KEY to .env. Typing works here.");
+    addEntry("jarvis problem", `This browser can't recognise speech. Open Jarvis in Chrome or Edge${setup.cloud ? "" : ", or add GROQ_API_KEY to .env"}. Typing works here.`);
     return false;
   }
   try {
@@ -369,7 +391,7 @@ function greeting() {
   const part = hour < 5 ? "Working late" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const lines = [`${part}, sir.`];
   if (setup.brains.length) lines.push("All systems are online");
-  else lines.push("My instant commands are ready. Add an AI key to the .env file and I can answer anything.");
+  else lines.push(setup.cloud ? "My instant commands are ready." : "My instant commands are ready. Add an AI key to the .env file and I can answer anything.");
   lines.push(`${micOn ? "Microphone ready. " : ""}Reactor stable.`);
   if (weatherNow) lines.push(`It's ${weatherNow.temp} degrees in ${weatherNow.city}, with ${weatherNow.sky}. ${outside(weatherNow.temp)}`);
   if (upcoming) lines.push(`You have ${upcoming} reminder${upcoming === 1 ? "" : "s"} coming up.`);
@@ -429,11 +451,19 @@ addEventListener("keydown", e => {
 
 // ---------- live readings ----------
 
+// Online there is no computer to measure, and this browser watches its own reminders.
+function visitorStatus() {
+  const due = state === "thinking" ? [] : saved.reminders.filter(r => new Date(r.due) <= new Date());
+  if (due.length) save(saved.notes, saved.reminders.filter(r => !due.includes(r)));
+  return { cpu: null, memory: null, battery: null, due, reminders: saved.reminders };
+}
+
 async function refresh() {
   try {
-    const s = await (await api("/api/status")).json();
+    const s = setup.cloud ? visitorStatus() : await (await api("/api/status")).json();
     Reactor.setStats(s);
     upcoming = s.reminders.length;
+    $("cpu").parentElement.hidden = $("memory").parentElement.hidden = s.cpu === null;
     $("cpu").textContent = `${s.cpu}%`;
     $("memory").textContent = `${s.memory}%`;
     $("battery-box").hidden = s.battery === null;

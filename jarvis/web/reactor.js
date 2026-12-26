@@ -34,7 +34,7 @@ const Reactor = (() => {
 
   const target = { cpu: 0, memory: 0, battery: 0 };
   const shown = { cpu: 0, memory: 0, battery: 0, power: 0, level: 0 };
-  let hasBattery = false, reminders = [], state = "off", analyser = null, bins = null, spin = 0, last = 0;
+  let hasStats = true, hasBattery = false, reminders = [], state = "off", analyser = null, bins = null, spin = 0, last = 0;
   let boot = Infinity;      // seconds since ignition; negative while the opening plays
   let hold = 0;             // how long ignition waits for the opening
   let grid = null;          // hexagonal shield, lit by passing waves
@@ -196,7 +196,7 @@ const Reactor = (() => {
 
   // The last 90 seconds of processor (left) and memory (right), newest at the top.
   function trends(R, room) {
-    if (room < R * 1.33) return;
+    if (room < R * 1.33 || !hasStats) return;
     const open = smooth((boot - .9) / .8);
     fx.lineCap = "butt"; fx.lineWidth = R * .014;
     for (const [key, side, label] of [["cpu", -1, "Processor trend"], ["memory", 1, "Memory trend"]]) {
@@ -310,8 +310,10 @@ const Reactor = (() => {
     ctx.setTransform(ratio, 0, 0, ratio, R * ratio, R * ratio);
     ctx.clearRect(-R, -R, size, size);
     clock(R);
-    gauge(R, R * .74, shown.cpu, "Processor");
-    gauge(R, R * .675, shown.memory, "Memory");
+    if (hasStats) {
+      gauge(R, R * .74, shown.cpu, "Processor");
+      gauge(R, R * .675, shown.memory, "Memory");
+    }
     if (hasBattery) gauge(R, R * .61, shown.battery, "Battery");
     core(R);
     surroundings(dt, R);
@@ -335,9 +337,10 @@ const Reactor = (() => {
       state = s;
     },
     setStats(s) {
+      hasStats = s.cpu !== null;  // the hosted version can't see the visitor's computer
       target.cpu = s.cpu; target.memory = s.memory; hasBattery = s.battery !== null; target.battery = s.battery || 0;
       reminders = s.reminders;
-      for (const key in history) { history[key].unshift(s[key]); history[key].length = Math.min(30, history[key].length); }
+      if (hasStats) for (const key in history) { history[key].unshift(s[key]); history[key].length = Math.min(30, history[key].length); }
     },
     holdFor(seconds) { hold = seconds; },
     listenTo(node) { analyser = node; bins = node ? new Uint8Array(node.frequencyBinCount) : null; },

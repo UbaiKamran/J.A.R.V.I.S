@@ -21,6 +21,7 @@ import psutil
 from . import config
 from .music import FAVOURITES
 from .store import store
+from .visitor import current, local_now
 
 SKILLS: dict[str, dict] = {}
 http = httpx.Client(timeout=10, follow_redirects=True, headers={"User-Agent": "Mozilla/5.0 (Jarvis assistant)"})
@@ -55,6 +56,8 @@ def skill(description: str, **params: str):
 
 def run_skill(name: str, args: dict) -> tuple[bool, str]:
     """Run a skill. Never raises: returns (worked, sentence)."""
+    if config.CLOUD and name in LOCAL_ONLY:
+        return False, "I can only do that when I'm running on your own computer."
     if name not in SKILLS:
         return False, f"There is no skill called {name}."
     try:
@@ -74,7 +77,7 @@ def run_skill(name: str, args: dict) -> tuple[bool, str]:
 
 @skill("Get the current local date and time.")
 def get_time() -> str:
-    now = datetime.now()
+    now = local_now()
     return f"It's {now:%I:%M %p} on {now:%A}, {now.day} {now:%B %Y}.".replace("It's 0", "It's ")
 
 
@@ -220,6 +223,12 @@ APPS = {"notepad": "notepad.exe", "calculator": "calc.exe", "paint": "mspaint.ex
         "spotify": "spotify:", "vs code": "vscode:", "visual studio code": "vscode:"}
 
 
+def open_page(url: str):
+    """Open a page here, or online, ask the visitor's browser to open it."""
+    visitor = current.get()
+    webbrowser.open(url) if visitor is None else visitor["open"].append(url)
+
+
 @skill("Open a website in the user's browser.", site="Site name such as youtube, or a full address")
 def open_website(site: str) -> str:
     name = site.strip().lower()
@@ -231,7 +240,7 @@ def open_website(site: str) -> str:
         if parts.scheme not in ("http", "https") or not re.fullmatch(r"[\w-]+(\.[\w-]+)+", parts.hostname or ""):
             raise SkillError(f"{site} isn't a web address I can open.")
         label = parts.hostname.removeprefix("www.")
-    webbrowser.open(url)
+    open_page(url)
     return f"Opening {label}."
 
 
@@ -255,7 +264,7 @@ def play_music(song: str) -> str:
     if not song:
         raise SkillError("Which song should I play?")
     if song.lower() in FAVOURITES:
-        webbrowser.open(FAVOURITES[song.lower()])
+        open_page(FAVOURITES[song.lower()])
         return f"Playing {song}."
     search = f"https://www.youtube.com/results?search_query={quote_plus(song)}"
     try:
@@ -263,9 +272,9 @@ def play_music(song: str) -> str:
     except httpx.HTTPError:
         match = None
     if match:
-        webbrowser.open(f"https://www.youtube.com/watch?v={match[1]}")
+        open_page(f"https://www.youtube.com/watch?v={match[1]}")
         return f"Playing {song} on YouTube."
-    webbrowser.open(search)
+    open_page(search)
     return f"Here is what YouTube has for {song}."
 
 
@@ -333,7 +342,7 @@ def delete_note(number: int) -> str:
 @skill("Set a reminder. Give either minutes_from_now or at_time.", text="What to remind the user about",
        minutes_from_now="Minutes from now", at_time="24-hour local time HH:MM; the next time the clock shows it")
 def set_reminder(text: str, minutes_from_now: float = 0, at_time: str = "") -> str:
-    now = datetime.now()
+    now = local_now()
     if at_time:
         clock = datetime.strptime(at_time.strip(), "%H:%M")
         due = now.replace(hour=clock.hour, minute=clock.minute, second=0, microsecond=0)
@@ -354,3 +363,11 @@ def list_reminders() -> str:
     if not items:
         return "You have no reminders set."
     return "Coming up: " + " ".join(f"{r['text']}, at {datetime.fromisoformat(r['due']):%I:%M %p on %A}." for r in items)
+
+
+# ---------- hosted version ----------
+
+LOCAL_ONLY = ("open_app", "control_media", "system_status")
+if config.CLOUD:
+    for _name in LOCAL_ONLY:
+        del SKILLS[_name]  # so the AI is never offered them

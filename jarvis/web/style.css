@@ -99,6 +99,7 @@ body[data-state="thinking"] #owner-name { background-image: linear-gradient(105d
 .you { color: var(--arc); margin-bottom: 0; }
 .jarvis p { margin: 0; font-size: 1.15rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .jarvis small { display: block; margin-top: .2rem; font-size: .875rem; color: var(--steel); }
+.jarvis a { display: block; width: fit-content; margin-top: .3rem; color: var(--arc); overflow-wrap: anywhere; }
 .jarvis p span { animation: appear .4s ease-out backwards; }
 .you { animation: settle .3s ease-out; }
 @keyframes appear { from { opacity: 0; color: var(--arc); } }

@@ -40,3 +40,4 @@ HOME_CITY = _get("HOME_CITY", "Lahore")
 VOICE = _get("JARVIS_VOICE", "en-GB-RyanNeural")
 SPEECH_LANGUAGE = _get("SPEECH_LANGUAGE", "en-US")
 PORT = int(_get("PORT", "8765"))
+CLOUD = _get("JARVIS_CLOUD") == "1"  # set by app.py when Jarvis is hosted online
