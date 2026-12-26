@@ -1,6 +1,6 @@
 # Jarvis
 
-**Try it online: https://hijarvis.vercel.app** (use Chrome or Edge for voice)
+**Try it online: https://myjarviss.vercel.app** (use Chrome or Edge for voice)
 
 A voice assistant for your computer and the web. Say "Jarvis", ask for something, and it answers aloud or does it: opens apps and sites, plays music, reads the news and weather, keeps notes and reminders, searches the web, and holds a conversation.
 
@@ -8,7 +8,7 @@ This is version 2. Version 1, written in my first semester, is kept unchanged in
 
 ## Online or on your computer
 
-| | [Online](https://hijarvis.vercel.app) | On your computer |
+| | [Online](https://myjarviss.vercel.app) | On your computer |
 |---|---|---|
 | Voice, weather, news, music, sums, notes, reminders | Yes | Yes |
 | Open websites | Yes. If the browser blocks the new tab, press the link | Yes |
